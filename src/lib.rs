@@ -6,7 +6,6 @@ pub struct Complex {
     pub y: f64,
 }
 
-#[allow(dead_code)]
 impl Complex {
     pub const fn new(x: f64, y: f64) -> Self {
         Self { x, y }
@@ -20,6 +19,14 @@ impl Complex {
         Self::new(0f64, y)
     }
 
+    pub fn new_polar(r: f64, theta: f64) -> Self {
+        Self::new(f64::cos(theta), f64::sin(theta)) * r
+    }
+
+    pub const fn zero() -> Self {
+        Self::new(0f64, 0f64)
+    }
+
     pub const fn re(&self) -> f64 {
         self.x
     }
@@ -30,6 +37,22 @@ impl Complex {
 
     pub const fn conjugate(&self) -> Self {
         Self::new(self.x, -self.y)
+    }
+
+    pub const fn is_nan(&self) -> bool {
+        self.x.is_nan() || self.y.is_nan()
+    }
+
+    pub const fn is_infinite(&self) -> bool {
+        self.x.is_infinite() || self.y.is_infinite()
+    }
+
+    pub const fn is_finite(&self) -> bool {
+        self.x.is_finite() || self.y.is_finite()
+    }
+
+    pub const fn is_zero(&self) -> bool {
+        self.x == 0f64 && self.y == 0f64
     }
 
     pub const fn square_distance(z: Self, w: Self) -> f64 {
@@ -49,27 +72,32 @@ impl Complex {
     }
 
     pub fn arg(&self) -> f64 {
+        if self.x == 0f64 && self.y == 0f64 {
+            return 0f64;
+        }
+
         f64::atan2(self.y, self.x)
     }
 
     pub fn exp(z: Self) -> Self {
-        Self::new(f64::cos(z.y), f64::sin(z.y)) * f64::exp(z.x)
+        Self::new_polar(f64::exp(z.x), z.y)
     }
 
     pub fn log(z: Self) -> Self {
-        Self::new(f64::ln(z.magnitude()), f64::atan2(z.y, z.x))
+        Self::new(f64::ln(z.magnitude()), z.arg())
     }
 
     pub fn pow(base: Self, exponent: Self) -> Self {
+        if base == Complex::new(0f64, 0f64) && exponent.x > 0f64 { return Complex::new(0f64, 0f64); }
         Self::exp(exponent * Self::log(base))
     }
 
     pub fn sqrt(z: Self) -> Self {
-        Self::exp(Self::log(z) / Self::new_re(2f64))
+        Self::pow(z, Complex::new_re(1f64) / Complex::new_re(2f64))
     }
 
     pub fn cbrt(z: Self) -> Self {
-        Self::exp(Self::log(z) / Self::new_re(3f64))
+        Self::pow(z, Complex::new_re(1f64) / Complex::new_re(3f64))
     }
 
     pub fn cos(z: Self) -> Self {
@@ -153,7 +181,7 @@ impl Complex {
     }
 
     pub fn atanh(z: Self) -> Self {
-        Self::log((Self::new_re(1f64) + z) / (Self::new_re(1f64) + z)) / Self::new_re(2f64)
+        Self::log((Self::new_re(1f64) + z) / (Self::new_re(1f64) - z)) / Self::new_re(2f64)
     }
 
     pub fn asech(z: Self) -> Self {
@@ -226,6 +254,10 @@ impl ops::SubAssign for Complex {
 impl ops::Mul<Complex> for Complex {
     type Output = Self;
     fn mul(self, other: Self) -> Self::Output {
+        if self.is_zero() || other.is_zero() {
+            return Self::zero();
+        }
+
         Self {
             x: self.x * other.x - self.y * other.y,
             y: self.x * other.y + self.y * other.x,
@@ -235,6 +267,10 @@ impl ops::Mul<Complex> for Complex {
 
 impl ops::MulAssign<Complex> for Complex {
     fn mul_assign(&mut self, other: Self) {
+        if other.is_zero() {
+            *self = Self::zero();
+        }
+
         *self = Self {
             x: self.x * other.x - self.y * other.y,
             y: self.x * other.y + self.y * other.x,
@@ -245,20 +281,28 @@ impl ops::MulAssign<Complex> for Complex {
 impl ops::Div<Complex> for Complex {
     type Output = Self;
     fn div(self, other: Self) -> Self::Output {
+        if self.is_infinite() || other.is_infinite() {
+            return Self::zero();
+        }
+
         let denominator = other.square_magnitude();
         Self {
             x: (self.x * other.x + self.y * other.y) / denominator,
-            y: (self.x * other.y - self.y * other.x) / denominator,
+            y: (self.y * other.x - self.x * other.y) / denominator,
         }
     }
 }
 
 impl ops::DivAssign<Complex> for Complex {
     fn div_assign(&mut self, other: Self) {
+        if other.is_infinite() {
+            *self = Self::zero();
+        }
+
         let denominator = other.square_magnitude();
         *self = Self {
             x: (self.x * other.x + self.y * other.y) / denominator,
-            y: (self.x * other.y - self.y * other.x) / denominator,
+            y: (self.y * other.x - self.x * other.y) / denominator,
         }
     }
 }
@@ -266,6 +310,10 @@ impl ops::DivAssign<Complex> for Complex {
 impl ops::Mul<f64> for Complex {
     type Output = Self;
     fn mul(self, other: f64) -> Self::Output {
+        if self.is_zero() || other == 0f64 {
+            return Self::zero();
+        }
+
         Self {
             x: self.x * other,
             y: self.y * other,
@@ -275,6 +323,10 @@ impl ops::Mul<f64> for Complex {
 
 impl ops::MulAssign<f64> for Complex {
     fn mul_assign(&mut self, other: f64) {
+        if other == 0f64 {
+            *self = Self::zero();
+        }
+
         *self = Self {
             x: self.x * other,
             y: self.y * other,
@@ -285,6 +337,10 @@ impl ops::MulAssign<f64> for Complex {
 impl ops::Div<f64> for Complex {
     type Output = Self;
     fn div(self, other: f64) -> Self::Output {
+        if self.is_infinite() || other.is_infinite() {
+            return Self::zero();
+        }
+
         Self {
             x: self.x / other,
             y: self.y / other,
@@ -294,6 +350,10 @@ impl ops::Div<f64> for Complex {
 
 impl ops::DivAssign<f64> for Complex {
     fn div_assign(&mut self, other: f64) {
+        if other.is_infinite() {
+            *self = Self::zero();
+        }
+
         *self = Self {
             x: self.x / other,
             y: self.y / other,
@@ -322,10 +382,103 @@ impl Into<(f64, f64)> for Complex {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::f64::consts;
+
+    fn assert_float_eq(x: f64, y: f64) {
+        assert!((x - y).abs() < f64::EPSILON);
+    }
+
+    fn assert_complex_eq(z: Complex, w: Complex) {
+        assert!((z.x - w.x).abs() < 5f64 * f64::EPSILON);
+        assert!((z.y - w.y).abs() < 5f64 * f64::EPSILON);
+    }
 
     #[test]
     fn conjugate() {
         let z = Complex::new(4f64, 2f64);
         assert_eq!(z.conjugate(), Complex::new(4f64, -2f64));
+        let w = Complex::new(1f64, 18f64);
+        assert_eq!(w.conjugate(), Complex::new(1f64, -18f64));
+        assert_eq!(Complex::zero().conjugate(), Complex::zero());
+    }
+
+    #[test]
+    fn infinity() {
+        let z = Complex::new(4f64, 2f64);
+        assert!(!z.is_nan());
+        assert!(!z.is_infinite());
+        assert!(z.is_finite());
+        let w = Complex::new(f64::INFINITY, f64::INFINITY);
+        assert!(!w.is_nan());
+        assert!(w.is_infinite());
+        assert!(!w.is_finite());
+        let s = Complex::new(f64::NEG_INFINITY, f64::NEG_INFINITY);
+        assert!(!s.is_nan());
+        assert!(s.is_infinite());
+        assert!(!s.is_finite());
+        let r = Complex::new(f64::NAN, f64::NAN);
+        assert!(r.is_nan());
+        assert!(!r.is_infinite());
+        assert!(!r.is_finite());
+    }
+
+    #[test]
+    fn new() {
+        let z = Complex::new(4f64, 2f64);
+        assert_eq!(z, Complex { x: 4f64, y: 2f64 });
+        assert_eq!(z.re(), 4f64);
+        assert_eq!(z.im(), 2f64);
+        let w = Complex::new_re(-7f64);
+        assert_eq!(w, Complex { x: -7f64, y: 0f64 });
+        assert_eq!(w.re(), -7f64);
+        assert_eq!(w.im(), 0f64);
+        let s = Complex::new_im(6f64);
+        assert_eq!(s, Complex { x: 0f64, y: 6f64 });
+        assert_eq!(s.re(), 0f64);
+        assert_eq!(s.im(), 6f64);
+        let r = Complex::zero();
+        assert_eq!(r, Complex { x: 0f64, y: 0f64 });
+        assert_eq!(r.re(), 0f64);
+        assert_eq!(r.im(), 0f64);
+        let p = Complex::new_polar(f64::sqrt(8f64), consts::PI / 4f64);
+        assert_complex_eq(p, Complex { x: 2f64, y: 2f64 });
+    }
+
+    #[test]
+    fn magnitude_and_arg() {
+        let z = Complex::new(3f64, 4f64);
+        assert_eq!(z.square_magnitude(), 25f64);
+        assert_float_eq(z.magnitude(), 5f64);
+        let w = Complex::new(-3f64, 4f64);
+        assert_eq!(w.square_magnitude(), 25f64);
+        assert_float_eq(w.magnitude(), 5f64);
+        let s = Complex::new(-6f64, 2f64);
+        assert_eq!(s.square_magnitude(), 40f64);
+        let r = Complex::new(9f64, -3f64);
+        assert_eq!(r.square_magnitude(), 90f64);
+        let t = Complex::new_re(1f64);
+        assert_eq!(t.arg(), 0f64);
+        let q = Complex::new_im(1f64);
+        assert_eq!(q.arg(), consts::PI / 2f64);
+        let c = Complex::new_re(-1f64);
+        assert_eq!(c.arg(), consts::PI);
+        let p = Complex::new_im(-1f64);
+        assert_eq!(p.arg(), -consts::PI / 2f64);
+        let a = Complex::new(1f64, -1f64);
+        assert_eq!(a.arg(), -consts::PI / 4f64);
+        let b = Complex::new(1f64, 1f64);
+        assert_eq!(b.arg(), consts::PI / 4f64);
+    }
+
+    #[test]
+    fn exponents_and_logs() {
+        let z = Complex::new(3f64, 4f64);
+        assert_complex_eq(Complex::exp(z), Complex::new(-13.128783081462158, -15.200784463067954));
+        let w = Complex::new(-6f64, -1f64);
+        assert_complex_eq(Complex::exp(w), Complex::new(0.001339275516728504, -0.0020857980351941577));
+        let s = Complex::new_re(-1f64);
+        assert_eq!(Complex::log(s), Complex::new_im(consts::PI));
+        let r = Complex::new(7f64, -9f64);
+        assert_eq!(Complex::log(r), Complex::new(2.433767225227791, -0.9097531579442097));
     }
 }
