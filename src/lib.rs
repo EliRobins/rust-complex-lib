@@ -35,7 +35,7 @@ impl Complex {
         self.y
     }
 
-    pub const fn conjugate(&self) -> Self {
+    pub const fn conjugate(self) -> Self {
         Self::new(self.x, -self.y)
     }
 
@@ -55,12 +55,12 @@ impl Complex {
         self.x == 0f64 && self.y == 0f64
     }
 
-    pub const fn square_distance(z: Self, w: Self) -> f64 {
-        (z.x - w.x) * (z.x - w.x) + (z.y - w.y) * (z.y - w.y)
+    pub const fn square_distance(self, z: Self) -> f64 {
+        (self.x - z.x) * (self.x - z.x) + (self.y - z.y) * (self.y - z.y)
     }
 
-    pub fn distance(z: Self, w: Self) -> f64 {
-        f64::sqrt(Self::square_distance(z, w))
+    pub fn distance(self, z: Self) -> f64 {
+        f64::sqrt(Self::square_distance(self, z))
     }
     
     pub const fn square_magnitude(&self) -> f64 {
@@ -79,121 +79,121 @@ impl Complex {
         f64::atan2(self.y, self.x)
     }
 
-    pub fn exp(z: Self) -> Self {
-        Self::new_polar(f64::exp(z.x), z.y)
+    pub fn exp(self) -> Self {
+        Self::new_polar(f64::exp(self.x), self.y)
     }
 
-    pub fn log(z: Self) -> Self {
-        Self::new(f64::ln(z.magnitude()), z.arg())
+    pub fn log(self) -> Self {
+        Self::new(f64::ln(self.magnitude()), self.arg())
     }
 
-    pub fn pow(base: Self, exponent: Self) -> Self {
-        if base == Complex::new(0f64, 0f64) && exponent.x > 0f64 { return Complex::new(0f64, 0f64); }
-        Self::exp(exponent * Self::log(base))
+    pub fn pow(self, exponent: Self) -> Self {
+        if self == Complex::new(0f64, 0f64) && exponent.x > 0f64 { return Complex::new(0f64, 0f64); }
+        Self::exp(exponent * Self::log(self))
     }
 
-    pub fn sqrt(z: Self) -> Self {
-        Self::pow(z, Complex::new_re(1f64) / Complex::new_re(2f64))
+    pub fn sqrt(self) -> Self {
+        Self::pow(self, Complex::new_re(1f64) / Complex::new_re(2f64))
     }
 
-    pub fn cbrt(z: Self) -> Self {
-        Self::pow(z, Complex::new_re(1f64) / Complex::new_re(3f64))
+    pub fn cbrt(self) -> Self {
+        Self::pow(self, Complex::new_re(1f64) / Complex::new_re(3f64))
     }
 
-    pub fn cos(z: Self) -> Self {
-        (Self::exp(z * Self::new_im(1f64)) + Self::exp(z * Self::new_im(-1f64))) / Self::new_re(2f64)
+    pub fn cos(self) -> Self {
+        (Self::exp(self * Self::new_im(1f64)) + Self::exp(self * Self::new_im(-1f64))) / Self::new_re(2f64)
     }
 
-    pub fn sin(z: Self) -> Self {
-        (Self::exp(z * Self::new_im(1f64)) - Self::exp(z * Self::new_im(-1f64))) / Self::new_im(2f64)
+    pub fn sin(self) -> Self {
+        (Self::exp(self * Self::new_im(1f64)) - Self::exp(self * Self::new_im(-1f64))) / Self::new_im(2f64)
     }
 
-    pub fn tan(z: Self) -> Self {
-        Self::sin(z) / Self::cos(z)
+    pub fn tan(self) -> Self {
+        Self::sin(self) / Self::cos(self)
     }
 
-    pub fn sec(z: Self) -> Self {
-        Self::from(1f64) / Self::cos(z)
+    pub fn sec(self) -> Self {
+        Self::from(1f64) / Self::cos(self)
     }
 
-    pub fn csc(z: Self) -> Self {
-        Self::from(1f64) / Self::sin(z)
+    pub fn csc(self) -> Self {
+        Self::from(1f64) / Self::sin(self)
     }
 
-    pub fn cot(z: Self) -> Self {
-        Self::cos(z) / Self::sin(z)
+    pub fn cot(self) -> Self {
+        Self::cos(self) / Self::sin(self)
     }
 
-    pub fn acos(z: Self) -> Self {
-        Self::log(z + Self::sqrt(z * z - Self::new_re(1f64))) / Self::new_im(1f64)
+    pub fn acos(self) -> Self {
+        Self::log(self + Self::sqrt(self * self - Self::new_re(1f64))) / Self::new_im(1f64)
     }
 
-    pub fn asin(z: Self) -> Self {
-        Self::log(Self::new_im(1f64) * z + Self::sqrt(Self::new_re(1f64) - z * z)) / Self::new_im(1f64)
+    pub fn asin(self) -> Self {
+        Self::log(Self::new_im(1f64) * self + Self::sqrt(Self::new_re(1f64) - self * self)) / Self::new_im(1f64)
     }
 
-    pub fn atan(z: Self) -> Self {
-        Self::log((Self::new_re(1f64) + Self::new_im(1f64) * z) / (Self::new_re(1f64) - Self::new_im(1f64) * z)) / Self::new_im(2f64)
+    pub fn atan(self) -> Self {
+        Self::log((Self::new_re(1f64) + Self::new_im(1f64) * self) / (Self::new_re(1f64) - Self::new_im(1f64) * self)) / Self::new_im(2f64)
     }
 
-    pub fn asec(z: Self) -> Self {
-        Self::acos(Self::new_re(1f64) / z)
+    pub fn asec(self) -> Self {
+        Self::acos(Self::new_re(1f64) / self)
     }
 
-    pub fn acsc(z: Self) -> Self {
-        Self::asin(Self::new_re(1f64) / z)
+    pub fn acsc(self) -> Self {
+        Self::asin(Self::new_re(1f64) / self)
     }
 
-    pub fn acot(z: Self) -> Self {
-        Self::atan(Self::new_re(1f64) / z)
+    pub fn acot(self) -> Self {
+        Self::atan(Self::new_re(1f64) / self)
     }
 
-    pub fn cosh(z: Self) -> Self {
-        (Self::exp(z) + Self::exp(-z)) / Self::new_re(2f64)
+    pub fn cosh(self) -> Self {
+        (Self::exp(self) + Self::exp(-self)) / Self::new_re(2f64)
     }
 
-    pub fn sinh(z: Self) -> Self {
-        (Self::exp(z) - Self::exp(-z)) / Self::new_re(2f64)
+    pub fn sinh(self) -> Self {
+        (Self::exp(self) - Self::exp(-self)) / Self::new_re(2f64)
     }
 
-    pub fn tanh(z: Self) -> Self {
-        Self::sinh(z) / Self::cosh(z)
+    pub fn tanh(self) -> Self {
+        Self::sinh(self) / Self::cosh(self)
     }
 
-    pub fn sech(z: Self) -> Self {
-        Self::new_re(1f64) / Self::cosh(z)
+    pub fn sech(self) -> Self {
+        Self::new_re(1f64) / Self::cosh(self)
     }
 
-    pub fn csch(z: Self) -> Self {
-        Self::new_re(1f64) / Self::sinh(z)
+    pub fn csch(self) -> Self {
+        Self::new_re(1f64) / Self::sinh(self)
     }
 
-    pub fn coth(z: Self) -> Self {
-        Self::cosh(z) / Self::sinh(z)
+    pub fn coth(self) -> Self {
+        Self::cosh(self) / Self::sinh(self)
     }
 
-    pub fn acosh(z: Self) -> Self {
-        Self::log(z + Self::sqrt(z * z - Self::new_re(1f64)))
+    pub fn acosh(self) -> Self {
+        Self::log(self + Self::sqrt(self * self - Self::new_re(1f64)))
     }
 
-    pub fn asinh(z: Self) -> Self {
-        Self::log(z + Self::sqrt(z * z + Self::new_re(1f64)))
+    pub fn asinh(self) -> Self {
+        Self::log(self + Self::sqrt(self * self + Self::new_re(1f64)))
     }
 
-    pub fn atanh(z: Self) -> Self {
-        Self::log((Self::new_re(1f64) + z) / (Self::new_re(1f64) - z)) / Self::new_re(2f64)
+    pub fn atanh(self) -> Self {
+        Self::log((Self::new_re(1f64) + self) / (Self::new_re(1f64) - self)) / Self::new_re(2f64)
     }
 
-    pub fn asech(z: Self) -> Self {
-        Self::acosh(Self::new_re(1f64) / z)
+    pub fn asech(self) -> Self {
+        Self::acosh(Self::new_re(1f64) / self)
     }
 
-    pub fn acsch(z: Self) -> Self {
-        Self::asinh(Self::new_re(1f64) / z)
+    pub fn acsch(self) -> Self {
+        Self::asinh(Self::new_re(1f64) / self)
     }
 
-    pub fn acoth(z: Self) -> Self {
-        Self::atanh(Self::new_re(1f64) / z)
+    pub fn acoth(self) -> Self {
+        Self::atanh(Self::new_re(1f64) / self)
     }
 }
 
@@ -383,6 +383,7 @@ impl Into<(f64, f64)> for Complex {
 mod tests {
     use super::*;
     use std::f64::consts;
+    use complex_macro::complex;
 
     fn assert_float_eq(x: f64, y: f64) {
         assert!((x - y).abs() < f64::EPSILON);
@@ -400,6 +401,8 @@ mod tests {
         let w = Complex::new(1f64, 18f64);
         assert_eq!(w.conjugate(), Complex::new(1f64, -18f64));
         assert_eq!(Complex::zero().conjugate(), Complex::zero());
+        let q = complex!(1.0 + 2.0i);
+        assert_eq!(q, Complex::new(1.0, 2.0))
     }
 
     #[test]
