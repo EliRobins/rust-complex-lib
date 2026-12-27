@@ -377,9 +377,9 @@ impl From<(f64, f64)> for Complex {
     }
 }
 
-impl Into<(f64, f64)> for Complex {
-    fn into(self) -> (f64, f64) {
-        (self.x, self.y)
+impl From<Complex> for (f64, f64) {
+    fn from(z: Complex) -> (f64, f64) {
+        (z.x, z.y)
     }
 }
 
